@@ -24,8 +24,8 @@ make clean           # remove data/*.csv
 ```
 
 Run a single file directly: `bqn examples/ma_cross.bqn`. Examples expect a CSV
-at `data/spy.csv` (`Date,Open,High,Low,Close,Volume`, 3 header lines — yfinance
-layout); `data/` is gitignored.
+at `data/spy.csv` (`Date,Open,High,Low,Close,Volume`, found by name in any
+order; yfinance's 3 header lines and newest-first files both load); `data/` is gitignored.
 
 ## Architecture
 

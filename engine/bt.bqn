@@ -77,7 +77,7 @@ Sortino ⇐ {
 MaxDD ⇐ ⌊´∘DdSeries
 
 # Longest drawdown duration (bars)
-MaxDDDur ⇐ ⌈´∘(0⊸({𝕩×1+𝕨})`)∘(<⟜0)∘DdSeries
+MaxDDDur ⇐ ⌈´∘({𝕩×1+𝕨}`)∘(<⟜0)∘DdSeries
 
 # Total cumulative return
 TotalRet ⇐ -⟜1 ¯1⊸⊑∘Equity

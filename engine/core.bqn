@@ -8,19 +8,36 @@ tdy ⇐ 252    # trading days/year
 
 # ── Data ─────────────────────────────────────
 
-# NOTE: yfinance CSV format: 3 header lines, then Date,Close,High,Low,Open,Volume
 Split ⇐ (⊢-˜+`×¬)∘=⟜','⊸⊔
 
+Lower ← {𝕩+32×(𝕩≥'A')∧𝕩≤'Z'}
+
+# Load path → OHLCV namespace, oldest bar first
+# NOTE: columns are found by name, in any order: the header is the first line that names Close.
+#   Lines before it (yfinance: none) and lines after it that do not start with a digit
+#   (yfinance: Ticker, Date) are skipped.
 Load ⇐ {
-  lines ← •FLines 𝕩
-  rows ← Split¨ 3↓lines
-  ! ∧´6≤≠¨rows
-  dates ⇐ 0⊸⊑¨ rows
-  close ⇐ •ParseFloat¨ 1⊸⊑¨ rows
-  high  ⇐ •ParseFloat¨ 2⊸⊑¨ rows
-  low   ⇐ •ParseFloat¨ 3⊸⊑¨ rows
-  open  ⇐ •ParseFloat¨ 4⊸⊑¨ rows
-  vol   ⇐ •ParseFloat¨ 5⊸⊑¨ rows
+  rows ← Split¨ (0<≠¨)⊸/ •FLines 𝕩
+  ishd ← {∨´"close"⊸≡¨ Lower¨ 𝕩}¨ rows
+  "Load: no header line with a Close column" ! ∨´ishd
+  h    ← ⊑/ishd
+  cols ← Lower¨ h⊑rows
+  body ← {(('0'⊸≤∧≤⟜'9')⊑⊑𝕩)}¨⊸/ (h+1)↓rows
+  # A newest-first file (Alpha Vantage) would otherwise backtest backwards in time
+  d    ← ⊑¨ body
+  iso  ← ∧´ {(10≤≠𝕩)∧'-'=4⊑𝕩∾10⥊' '}¨ d
+  body ↩ (iso◶⟨↕∘≠, ⍋⟩ d) ⊏ body
+  Col ← {
+    i ← ⊑cols⊐<𝕩
+    ("Load: no "∾𝕩∾" column") ! i<≠cols
+    •ParseFloat¨ i⊸⊑¨ body
+  }
+  dates ⇐ ⊑¨ body
+  close ⇐ Col "close"
+  high  ⇐ Col "high"
+  low   ⇐ Col "low"
+  open  ⇐ Col "open"
+  vol   ⇐ Col "volume"
 }
 
 # 𝕨: 1 = strict/equity (default), 0 = futures (allows negative prices)
