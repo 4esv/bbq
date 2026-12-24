@@ -41,7 +41,7 @@ Full tutorial: [mlochbaum.github.io/BQN/tutorial](https://mlochbaum.github.io/BQ
 
 ## Quick Start
 
-Drop a CSV with `Date,Open,High,Low,Close,Volume` columns into `data/`, then:
+Drop a CSV with `Date,Open,High,Low,Close,Volume` columns into `data/` as `spy.csv`, then:
 
 ```bash
 make run name=ma_cross
@@ -63,23 +63,23 @@ Verdict: Has potential, needs work
 
 bbq works with any CSV containing `Date,Open,High,Low,Close,Volume` columns.
 
-**Stooq**: free CSV, no API key:
+**Stooq**: free CSV, no API key. Stooq checks for a browser, so open this in one and save it as `data/spy.csv`:
 
-```bash
-curl -o data/SPY.csv "https://stooq.com/q/d/l/?s=spy.us&i=d"
+```
+https://stooq.com/q/d/l/?s=spy.us&i=d
 ```
 
 **Yahoo Finance**: requires Python 3 + `pip install yfinance`:
 
 ```python
 import yfinance as yf
-yf.download("SPY", period="5y").to_csv("data/SPY.csv")
+yf.download("SPY", period="5y").to_csv("data/spy.csv")
 ```
 
-**Alpha Vantage**: free API key:
+**Alpha Vantage**: free API key, last 100 days (add `&outputsize=full` with a premium key):
 
 ```bash
-curl -o data/SPY.csv "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=SPY&outputsize=full&apikey=YOUR_KEY&datatype=csv"
+curl -o data/spy.csv "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=SPY&apikey=YOUR_KEY&datatype=csv"
 ```
 
 Or export from your broker.
@@ -89,7 +89,7 @@ Or export from your broker.
 ```
 make new name=X        Create strategy from template
 make run name=X        Run a strategy
-make test              Run test suite (134 tests)
+make test              Run test suite (135 tests)
 make clean             Remove data files
 ```
 
@@ -103,9 +103,8 @@ Every strategy is a BQN script that imports the engine, loads data, computes ind
 bt ← •Import "../engine/bt.bqn"
 data ← bt.Validate bt.Load "../data/spy.csv"
 c ← data.close
-fast ← 10 bt.MA c
-slow ← 50 bt.MA c
-pos ← (≠slow)↑fast > slow
+fast‿slow ← bt.Align (10 bt.MA c)‿(50 bt.MA c)
+pos ← fast > slow
 ```
 
 Stateful pattern with `_Sim` (bar-by-bar state threading):
@@ -151,7 +150,8 @@ c ← data.close
 f1 ← ((-≠sma)↑c) - sma←50 bt.MA c   # SMA distance
 f2 ← 14 bt.RSI c                       # RSI
 upper‿mid‿lower ← 20‿2 bt.BB c
-f3 ← (cb-lower)÷(upper-lower)+1e¯10    # BB position (cb←(-≠upper)↑c)
+cb ← (-≠upper)↑c
+f3 ← (cb-lower)÷(upper-lower)+1e¯10    # BB position
 
 # ENorm: expanding-window z-score (no lookahead)
 pos ← 0.5 cmp.Thresh 0.4‿0.3‿0.3 cmp.Score cmp.ENorm¨ f1‿f2‿f3
@@ -171,7 +171,7 @@ port_eq ← bt.PortEquity port_ret
 opt ← •Import "../engine/opt.bqn"
 # Black-Scholes: S=42, K=40, T=0.5, r=0.1, σ=0.2, call
 opt.BS 42‿40‿0.5‿0.1‿0.2‿1     # ≈ 4.76
-opt.Delta 42‿40‿0.5‿0.1‿0.2‿1  # ≈ 0.81
+opt.Delta 42‿40‿0.5‿0.1‿0.2‿1  # ≈ 0.78
 opt.IV 4.76‿42‿40‿0.5‿0.1‿1    # ≈ 0.20 (round-trip)
 ```
 
@@ -200,7 +200,7 @@ safe ← 3‿(¯0.10) risk.CircuitBreaker pos‿ret    # pause after 3-bar loss 
 
 ```bqn
 ovf ← •Import "../engine/ovf.bqn"
-ovf.DSR 100 sr‿skew‿kurt‿T     # Deflated Sharpe (100 trials)
+100 ovf.DSR sr‿skew‿kurt‿t     # Deflated Sharpe (100 trials)
 ovf.PBO wf_result               # Probability of Backtest Overfitting
 ovf.HHI ret                     # Return concentration
 ```
@@ -212,7 +212,7 @@ exec ← •Import "../engine/exec.bqn"
 slip ← 0.1‿0.1 exec.Slippage pos‿vol            # Almgren-Chriss impact
 capped ← 0.01 exec.FillLimit pos‿vol             # volume-based fill cap
 r ← 0.02 exec.StopLoss pos‿data                  # 2% stop-loss
-r ← 0.05‿0.10 exec.StopTake pos‿data             # 5% stop, 10% take-profit
+r ↩ 0.05‿0.10 exec.StopTake pos‿data             # 5% stop, 10% take-profit
 ```
 
 ### Universe Management

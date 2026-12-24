@@ -35,6 +35,19 @@ data ← bt.Load "../tests/fixture.csv"
 
 pass +↩ 1 ⋄ •Out "  PASS  Load"
 
+# ── Load: columns by name, oldest bar first ──
+
+# The same bars as Date,Open,High,Low,Close,Volume with one header line, newest first
+ohlcv ← bt.Load "../tests/fixture_ohlcv.csv"
+! data.dates ≡ ohlcv.dates
+data.close Ae ohlcv.close
+data.high Ae ohlcv.high
+data.low Ae ohlcv.low
+data.open Ae ohlcv.open
+data.vol Ae ohlcv.vol
+
+pass +↩ 1 ⋄ •Out "  PASS  Load (OHLCV)"
+
 # ── Validate ─────────────────────────────────
 
 d ← bt.Validate data
@@ -411,6 +424,8 @@ dur ← bt.MaxDDDur mr
 0 As bt.MaxDDDur 0.01‿0.02‿0.03
 # Single drawdown bar
 1 As bt.MaxDDDur 0.1‿¯0.05‿0.1
+# Three bars under the peak, then one, counts the longer run
+3 As bt.MaxDDDur 0.1‿¯0.05‿¯0.05‿0.01‿0.5‿¯0.01
 
 pass +↩ 1 ⋄ •Out "  PASS  MaxDDDur"
 
